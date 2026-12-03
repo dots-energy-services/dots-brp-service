@@ -1,0 +1,149 @@
+from datetime import datetime
+from esdl import esdl
+import helics as h
+from dots_infrastructure.DataClasses import EsdlId, TimeStepInformation
+from dots_infrastructure.CalculationServiceHelperFunctions import get_single_param_with_name, get_vector_param_with_name
+from dots_infrastructure.Logger import LOGGER
+from esdl import EnergySystem
+import os, pickle
+from datetime import datetime
+from pathlib import Path
+from model.BRP import BRP
+from src.Brpcalculationservice.brpcalculationservice_base import BrpcalculationserviceBase
+
+class Brpcalculationservice(BrpcalculationserviceBase):
+
+    def init_calculation_service(self, energy_system: esdl.EnergySystem):
+        super().init_calculation_service(energy_system)
+        LOGGER.info("init calculation service")
+        for esdl_id in self.simulator_configuration.esdl_ids:
+            LOGGER.info(f"Example of iterating over esdl ids: {esdl_id}")
+
+        self.brp = BRP()
+        LOGGER.info("init calculation service")
+        for esdl_id in self.simulator_configuration.esdl_ids:
+            LOGGER.info(f"Example of iterating over esdl ids: {esdl_id}")
+
+        self.date = 2
+        self.model_rate = 0.75 # BRP-BSP resource allocation ratios (BRP)
+        self.nuy = 0.9 # charging efficiency
+        out_file = Path(__file__).resolve().parent.parent / "model" / "output" / f"scenarios/scenarios_day_{self.date}.pkl"
+        with open(out_file, 'rb') as handle:
+            scenario_day = pickle.load(handle)
+        self.dict_scenarios = scenario_day['dict_scenarios']
+        self.dict_scenarios_near_rt = scenario_day['dict_scenarios_near_rt']
+        self.data_dict = self.brp.get_data_dict_update_day_rate(self.date, self.model_rate)
+        # Get the DA results for the whole day
+        self.da_results = self.brp.get_result_DA_day(self.dict_scenarios, self.data_dict, self.date, self.nuy, self.model_rate)
+
+        self.da_schedule = list(self.da_results[self.date]["x_buy"])
+
+        E0 = float(self.data_dict[self.date]["EV_agg_min"][0])
+        # One state history per ESDL entity
+        self.previous_energy = {}
+        self.previous_energy_dual = {}
+        self.single_last_step = {}
+        self.dual_last_step = {}
+
+        for esdl_id in self.simulator_configuration.esdl_ids:
+                    self.previous_energy[esdl_id] = [E0]
+                    self.previous_energy_dual[esdl_id] = [E0]
+                    self.single_last_step[esdl_id] = -1
+                    self.dual_last_step[esdl_id] = -1
+
+    def day_ahead_dispatch(self, param_dict: dict, simulation_time: datetime, time_step_number: TimeStepInformation, esdl_id: EsdlId, energy_system: EnergySystem):
+        return {'brp_da_x_buy': self.da_results[self.date]['x_buy']}
+    
+    def near_real_time_dispatch(self, param_dict : dict, simulation_time : datetime, time_step_number : TimeStepInformation, esdl_id : EsdlId, energy_system : EnergySystem):
+        step = int(time_step_number.current_time_step_number) 
+        if self.dual_last_step[esdl_id] != step - 1:
+            raise RuntimeError(f"Single-price state not ready for step {step}")
+        
+        da_res = get_vector_param_with_name(param_dict, "brp_da_x_buy")
+        e_prev = self.previous_energy_dual[esdl_id]
+        result = self.brp.get_result_near_RT_without_risk_BRP_single_price_step(self.data_dict, 
+                                                          da_res, 
+                                                          self.dict_scenarios_near_rt,
+                                                          step, 
+                                                          self.date, 
+                                                          e_prev, # This list contains the value under single price (if not congestion) and under dual price (if congestion)
+                                                          self.model_rate)
+
+        return {"near_rt_surplus": float(result["delta_surplus_rt"][0]),
+                "near_rt_shortage": float(result["delta_shortage_rt"][0]),
+                "near_rt_energy": float(result["e_ev"][0]),
+                "buy_nrt_brp": float(result["buy_rt"][0])}
+
+    def real_time_single_price_dispatch(self, param_dict : dict, simulation_time : datetime, time_step_number : TimeStepInformation, esdl_id : EsdlId, energy_system : EnergySystem):
+        # For original single pricing, no impact of previous energy from dual pricing on the current single pricing calculation
+        step = int(time_step_number.current_time_step_number) 
+        if step != self.single_last_step[esdl_id] + 1:
+            raise RuntimeError(f"Single-price state not ready for step {step}")
+
+        da_res = get_vector_param_with_name(param_dict, "brp_da_x_buy")
+
+        e_prev = self.previous_energy[esdl_id] #get_vector_param_with_name(param_dict, "rt_single_e_prev")
+        result = self.brp.get_result_RT_BRP_single_price_step(self.data_dict, 
+                                                            da_res, 
+                                                            self.dict_scenarios_near_rt,
+                                                            step, 
+                                                            self.date, 
+                                                            e_prev,
+                                                            self.model_rate)
+
+        self.previous_energy[esdl_id].append(float(result["e_prev"]))
+        self.single_last_step[esdl_id] = step
+        return {"rt_single_surplus": float(result["delta_surplus_rt"][0]),
+                "rt_single_shortage": float(result["delta_shortage_rt"][0]),
+                "rt_single_energy": float(result["e_ev"][0]),
+                "rt_single_buy": float(result["buy_rt"][0]),
+                "rt_single_e_prev": float(result["e_prev"])}
+
+    def real_time_new_price_dispatch(self, param_dict : dict, simulation_time : datetime, time_step_number : TimeStepInformation, esdl_id : EsdlId, energy_system : EnergySystem):
+        step = int(time_step_number.current_time_step_number) 
+        if step != self.dual_last_step[esdl_id] + 1:
+            raise RuntimeError(
+                f"Dual-policy state not ready for step {step}")
+        dso_step = get_single_param_with_name(param_dict, "dso_step")
+        
+        if dso_step != step:
+            raise RuntimeError(f"DSO validation not ready for step {step}")
+        
+        da_res = get_vector_param_with_name(param_dict, "brp_da_x_buy") # from DA dispatch calculation
+        congestion_flag = get_single_param_with_name(param_dict, "congestion_flag") # from DSO validation calculation
+        e_prev = self.previous_energy_dual[esdl_id] #get_vector_param_with_name(param_dict, "rt_dual_e_prev")
+        if congestion_flag:
+            result = self.brp.get_result_RT_BRP_dual_price_step(self.data_dict, 
+                                                                da_res, 
+                                                                self.dict_scenarios_near_rt,
+                                                                step, 
+                                                                self.date, 
+                                                                e_prev,
+                                                                self.model_rate)
+            pricing = 'dual'
+        else:
+            result = self.brp.get_result_RT_BRP_single_price_step(self.data_dict, 
+                                                                da_res, 
+                                                                self.dict_scenarios_near_rt,
+                                                                step, 
+                                                                self.date, 
+                                                                e_prev,
+                                                                self.model_rate)
+            pricing = 'single'
+
+        self.previous_energy_dual[esdl_id].append(float(result["e_prev"])) # [esdl_id]
+        self.dual_last_step[esdl_id] = step
+
+        LOGGER.info("BRP RT step=%s, DSO_step=%s, pricing=%s, ""E_previous=%.6f, E_next=%.6f", step, dso_step, pricing, e_prev[-1], result["e_prev"])
+
+        return {"rt_dual_surplus": float(result["delta_surplus_rt"][0]),
+                "rt_dual_shortage": float(result["delta_shortage_rt"][0]),
+                "rt_dual_energy": float(result["e_ev"][0]),
+                "rt_dual_buy": float(result["buy_rt"][0]),
+                "rt_dual_e_prev": float(result["e_prev"])}
+    
+if __name__ == "__main__":
+
+    helics_simulation_executor = Brpcalculationservice()
+    helics_simulation_executor.start_simulation()
+    helics_simulation_executor.stop_simulation()
