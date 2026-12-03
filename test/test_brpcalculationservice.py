@@ -5,7 +5,7 @@ from esdl.esdl_handler import EnergySystemHandler
 import helics as h
 
 from dots_infrastructure import CalculationServiceHelperFunctions
-from src.Brpcalculationservice.brpcalculationservice import Brpcalculationservice
+from Brpcalculationservice.brpcalculationservice import Brpcalculationservice
 from dots_infrastructure.DataClasses import TimeStepInformation
 
 BROKER_TEST_PORT = 23404
