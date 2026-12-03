@@ -21,7 +21,7 @@ class Test(unittest.TestCase):
     def setUp(self):
         CalculationServiceHelperFunctions.get_simulator_configuration_from_environment = simulator_environment_e_connection
         esh = EnergySystemHandler()
-        esh.load_file("./test/test.esdl")
+        esh.load_file("test.esdl")
         self.energy_system = esh.get_energy_system()
 
     def test_example(self):
@@ -37,7 +37,7 @@ class Test(unittest.TestCase):
                                         TEST_ID, 
                                         self.energy_system)
         
-        print('--- da_dict_res step: ', da_dict_res['da_x_buy'][:])
+        print('--- da_dict_res step: ', da_dict_res['brp_da_x_buy'][:])
 
     def test_near_real_time_dispatch(self):
         print('--- Test Near RT dispatch ---')
@@ -82,9 +82,13 @@ class Test(unittest.TestCase):
         # Get the DA results for the whole day
         da_dict_res = service.day_ahead_dispatch({}, datetime(2024,1,1),0,  TEST_ID, self.energy_system)
 
+        
         for i in range(0,5):
+            dict_res_new = {'brp_da_x_buy':da_dict_res['brp_da_x_buy'],
+                                    'congestion_flag': False,
+                                    'dso_step': i}
             time_step_info = TimeStepInformation(i, 96)
-            dict_res_rt_dual = service.real_time_dual_price_dispatch(da_dict_res, 
+            dict_res_rt_dual = service.real_time_new_price_dispatch(dict_res_new, 
                                          datetime(2024,1,1),
                                          time_step_info, 
                                          TEST_ID, 

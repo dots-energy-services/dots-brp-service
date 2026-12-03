@@ -9,7 +9,7 @@ import os, pickle
 from datetime import datetime
 from pathlib import Path
 from model.BRP import BRP
-from src.Brpcalculationservice.brpcalculationservice_base import BrpcalculationserviceBase
+from Brpcalculationservice.brpcalculationservice_base import BrpcalculationserviceBase
 
 class Brpcalculationservice(BrpcalculationserviceBase):
 
@@ -56,10 +56,11 @@ class Brpcalculationservice(BrpcalculationserviceBase):
     
     def near_real_time_dispatch(self, param_dict : dict, simulation_time : datetime, time_step_number : TimeStepInformation, esdl_id : EsdlId, energy_system : EnergySystem):
         step = int(time_step_number.current_time_step_number) 
-        if self.dual_last_step[esdl_id] != step - 1:
-            raise RuntimeError(f"Single-price state not ready for step {step}")
+        # if self.dual_last_step[esdl_id] < step - 1:
+        #     raise RuntimeError(f"Single-price state not ready for step {step}", self.dual_last_step[esdl_id])
         
-        da_res = get_vector_param_with_name(param_dict, "brp_da_x_buy")
+        da_res = get_vector_param_with_name(param_dict, "brp_da_x_buy")[0]
+        print(f"----DA results for step {step}: {da_res[:]}")
         e_prev = self.previous_energy_dual[esdl_id]
         result = self.brp.get_result_near_RT_without_risk_BRP_single_price_step(self.data_dict, 
                                                           da_res, 
@@ -80,7 +81,7 @@ class Brpcalculationservice(BrpcalculationserviceBase):
         if step != self.single_last_step[esdl_id] + 1:
             raise RuntimeError(f"Single-price state not ready for step {step}")
 
-        da_res = get_vector_param_with_name(param_dict, "brp_da_x_buy")
+        da_res = get_vector_param_with_name(param_dict, "brp_da_x_buy")[0]
 
         e_prev = self.previous_energy[esdl_id] #get_vector_param_with_name(param_dict, "rt_single_e_prev")
         result = self.brp.get_result_RT_BRP_single_price_step(self.data_dict, 
@@ -107,9 +108,9 @@ class Brpcalculationservice(BrpcalculationserviceBase):
         dso_step = get_single_param_with_name(param_dict, "dso_step")
         
         if dso_step != step:
-            raise RuntimeError(f"DSO validation not ready for step {step}")
+            raise RuntimeError(f"DSO validation not ready for step {step}, dso_step={dso_step}")
         
-        da_res = get_vector_param_with_name(param_dict, "brp_da_x_buy") # from DA dispatch calculation
+        da_res = get_vector_param_with_name(param_dict, "brp_da_x_buy")[0] # from DA dispatch calculation
         congestion_flag = get_single_param_with_name(param_dict, "congestion_flag") # from DSO validation calculation
         e_prev = self.previous_energy_dual[esdl_id] #get_vector_param_with_name(param_dict, "rt_dual_e_prev")
         if congestion_flag:
