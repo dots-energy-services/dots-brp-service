@@ -52,6 +52,7 @@ class Brpcalculationservice(BrpcalculationserviceBase):
                     self.dual_last_step[esdl_id] = -1
 
     def day_ahead_dispatch(self, param_dict: dict, simulation_time: datetime, time_step_number: TimeStepInformation, esdl_id: EsdlId, energy_system: EnergySystem):
+        print(f"----DA results for step {time_step_number.current_time_step_number}: {self.da_results[self.date]['x_buy']}")
         return {'brp_da_x_buy': self.da_results[self.date]['x_buy']}
     
     def near_real_time_dispatch(self, param_dict : dict, simulation_time : datetime, time_step_number : TimeStepInformation, esdl_id : EsdlId, energy_system : EnergySystem):
@@ -60,7 +61,7 @@ class Brpcalculationservice(BrpcalculationserviceBase):
         #     raise RuntimeError(f"Single-price state not ready for step {step}", self.dual_last_step[esdl_id])
         
         da_res = get_vector_param_with_name(param_dict, "brp_da_x_buy")[0]
-        print(f"----DA results for step {step}: {da_res[:]}")
+        # print(f"----DA results for step {step}: {da_res[:]}")
         e_prev = self.previous_energy_dual[esdl_id]
         result = self.brp.get_result_near_RT_without_risk_BRP_single_price_step(self.data_dict, 
                                                           da_res, 
@@ -69,7 +70,8 @@ class Brpcalculationservice(BrpcalculationserviceBase):
                                                           self.date, 
                                                           e_prev, # This list contains the value under single price (if not congestion) and under dual price (if congestion)
                                                           self.model_rate)
-
+        # print(f"----DA results for step {step}: {da_res[:]}")
+        print(f"----Near-RT results for step {step}: {result}")
         return {"near_rt_surplus": float(result["delta_surplus_rt"][0]),
                 "near_rt_shortage": float(result["delta_shortage_rt"][0]),
                 "near_rt_energy": float(result["e_ev"][0]),
@@ -94,6 +96,7 @@ class Brpcalculationservice(BrpcalculationserviceBase):
 
         self.previous_energy[esdl_id].append(float(result["e_prev"]))
         self.single_last_step[esdl_id] = step
+        print(f"----single results for step {step}: {result}")
         return {"rt_single_surplus": float(result["delta_surplus_rt"][0]),
                 "rt_single_shortage": float(result["delta_shortage_rt"][0]),
                 "rt_single_energy": float(result["e_ev"][0]),
@@ -136,7 +139,7 @@ class Brpcalculationservice(BrpcalculationserviceBase):
         self.dual_last_step[esdl_id] = step
 
         LOGGER.info("BRP RT step=%s, DSO_step=%s, pricing=%s, ""E_previous=%.6f, E_next=%.6f", step, dso_step, pricing, e_prev[-1], result["e_prev"])
-
+        print(f"----dual results for step {step}: {result}")
         return {"rt_dual_surplus": float(result["delta_surplus_rt"][0]),
                 "rt_dual_shortage": float(result["delta_shortage_rt"][0]),
                 "rt_dual_energy": float(result["e_ev"][0]),
