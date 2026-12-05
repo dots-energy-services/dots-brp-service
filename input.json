@@ -1,64 +1,159 @@
 {
-    "name": "test",
-    "esdl_type" : "EConnection",
-    "description" : "this is a test description",
-    "relevant_links" : [
+  "name": "BRPCalculationService",
+  "esdl_type": "ElectricityDemand",
+  "description": "BRP day-ahead, near-real-time, and real-time balancing calculations",
+  "calculations": [
+    {
+      "name": "day ahead dispatch",
+      "description": "Optimize BRP day-ahead trading schedule for the scenario day",
+      "time_period_in_seconds": 900,
+      "offset_in_seconds": 0,
+      "inputs": [],
+      "outputs": [
         {
-            "name" : "test link",
-            "url" : "https://example.com/test",
-            "description" : "this is a test link"
+          "name": "brp_da_x_buy",
+          "data_type": "VECTOR",
+          "description": "BRP day-ahead traded energy x_buy for current interval",
+          "unit": "kWh"
+        }
+      ]
+    },
+    {
+      "name": "near real time dispatch",
+      "description": "Optimize near-real-time dispatch using near-RT price scenarios",
+      "time_period_in_seconds": 900,
+      "offset_in_seconds": 1,
+      "inputs": [
+        {
+          "name": "brp_da_x_buy",
+          "esdl_type": "ElectricityDemand",
+          "data_type": "VECTOR",
+          "description": "Current interval from the BRP day-ahead schedule",
+          "unit": "kWh"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "near_rt_surplus",
+          "data_type": "DOUBLE",
+          "description": "Near-RT surplus relative to day-ahead schedule",
+          "unit": "kWh"
         },
         {
-            "name" : "another test link",
-            "url" : "https://example.com/anothertest",
-            "description" : "this is another link"
-        }
-    ],
-    "calculations" : [
-        {
-            "name": "test calculation",
-            "description" : "test",
-            "time_period_in_seconds" : 900,
-            "offset_in_seconds" : 0,
-            "inputs" : [
-                {
-                    "name" : "input1",
-                    "esdl_type" : "PVInstallation",
-                    "data_type" : "DOUBLE",
-                    "description" : "input 1 description",
-                    "unit" : "K"
-                }
-            ],
-            "outputs" : [
-                {
-                    "name" : "output1",
-                    "data_type" : "DOUBLE",
-                    "description" : "output 1 description",
-                    "unit" : "W"
-                },
-                {
-                    "name" : "output2",
-                    "data_type" : "DOUBLE",
-                    "description" : "output 2 description",
-                    "unit" : "W"
-                }
-            ]
+          "name": "near_rt_shortage",
+          "data_type": "DOUBLE",
+          "description": "Near-RT shortage relative to day-ahead schedule",
+          "unit": "kWh"
         },
         {
-            "name": "test calculation 2",
-            "description" : "test",
-            "time_period_in_seconds" : 900,
-            "offset_in_seconds" : 100,
-            "inputs" : [
-            ],
-            "outputs" : [
-                {
-                    "name" : "output3",
-                    "data_type" : "DOUBLE",
-                    "description" : "output 3 description",
-                    "unit" : "W"
-                }
-            ]
+          "name": "near_rt_energy",
+          "data_type": "DOUBLE",
+          "description": "Near-RT EV aggregate energy",
+          "unit": "kWh"
+        },
+        {
+          "name": "buy_nrt_brp",
+          "data_type": "DOUBLE",
+          "description": "Near-RT traded energy",
+          "unit": "kWh"
         }
-    ]
+      ]
+    },
+    {
+      "name": "real time single price dispatch",
+      "description": "Run actual-price RT dispatch using the single-price strategy",
+      "time_period_in_seconds": 900,
+      "offset_in_seconds": 2,
+      "inputs": [
+        {
+          "name": "brp_da_x_buy",
+          "esdl_type": "ElectricityDemand",
+          "data_type": "VECTOR",
+          "description": "Current interval from the BRP day-ahead schedule",
+          "unit": "kWh"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "rt_single_surplus",
+          "data_type": "DOUBLE",
+          "description": "Single-price RT surplus",
+          "unit": "kWh"
+        },
+        {
+          "name": "rt_single_shortage",
+          "data_type": "DOUBLE",
+          "description": "Single-price RT shortage",
+          "unit": "kWh"
+        },
+        {
+          "name": "rt_single_energy",
+          "data_type": "DOUBLE",
+          "description": "Single-price RT EV aggregate energy",
+          "unit": "kWh"
+        },
+        {
+          "name": "rt_single_buy",
+          "data_type": "DOUBLE",
+          "description": "Single-price RT traded energy",
+          "unit": "kWh"
+        }
+      ]
+    },
+    {
+      "name": "real time new price dispatch",
+      "description": "Run dual-price RT dispatch when congestion is flagged; otherwise advance the dual strategy state with single-price dispatch",
+      "time_period_in_seconds": 900,
+      "offset_in_seconds": 3,
+      "inputs": [
+        {
+          "name": "brp_da_x_buy",
+          "esdl_type": "ElectricityDemand",
+          "data_type": "VECTOR",
+          "description": "Current interval from the BRP day-ahead schedule",
+          "unit": "kWh"
+        },
+        {
+          "name": "congestion_flag",
+          "esdl_type": "ElectricityNetwork",
+          "data_type": "BOOLEAN",
+          "description": "Flag indicating congestion in the system",
+          "unit": ""
+        },
+        {
+          "name": "dso_step",
+          "esdl_type": "ElectricityNetwork",
+          "data_type": "DOUBLE",
+          "description": "Current step in DSO services",
+          "unit": ""
+        }
+      ],
+      "outputs": [
+        {
+          "name": "rt_dual_surplus",
+          "data_type": "DOUBLE",
+          "description": "Dual-strategy RT surplus",
+          "unit": "kWh"
+        },
+        {
+          "name": "rt_dual_shortage",
+          "data_type": "DOUBLE",
+          "description": "Dual-strategy RT shortage",
+          "unit": "kWh"
+        },
+        {
+          "name": "rt_dual_energy",
+          "data_type": "DOUBLE",
+          "description": "Dual-strategy RT EV aggregate energy",
+          "unit": "kWh"
+        },
+        {
+          "name": "rt_dual_buy",
+          "data_type": "DOUBLE",
+          "description": "Dual-strategy RT traded energy",
+          "unit": "kWh"
+        }
+      ]
+    }
+  ]
 }
