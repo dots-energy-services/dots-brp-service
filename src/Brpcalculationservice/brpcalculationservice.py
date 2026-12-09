@@ -60,8 +60,8 @@ class Brpcalculationservice(BrpcalculationserviceBase):
         # if self.dual_last_step[esdl_id] < step - 1:
         #     raise RuntimeError(f"Single-price state not ready for step {step}", self.dual_last_step[esdl_id])
         
-        da_res = get_vector_param_with_name(param_dict, "brp_da_x_buy")[0]
-        # print(f"----DA results for step {step}: {da_res[:]}")
+        da_res = self.da_results[self.date]['x_buy'] 
+        print(f"----Near-RT results for step {step}: da_res {da_res}")
         e_prev = self.previous_energy_dual[esdl_id]
         result = self.brp.get_result_near_RT_without_risk_BRP_single_price_step(self.data_dict, 
                                                           da_res, 
@@ -70,8 +70,7 @@ class Brpcalculationservice(BrpcalculationserviceBase):
                                                           self.date, 
                                                           e_prev, # This list contains the value under single price (if not congestion) and under dual price (if congestion)
                                                           self.model_rate)
-        # print(f"----DA results for step {step}: {da_res[:]}")
-        print(f"----Near-RT results for step {step}: {result}")
+
         return {"near_rt_surplus": float(result["delta_surplus_rt"][0]),
                 "near_rt_shortage": float(result["delta_shortage_rt"][0]),
                 "near_rt_energy": float(result["e_ev"][0]),
@@ -83,8 +82,8 @@ class Brpcalculationservice(BrpcalculationserviceBase):
         if step != self.single_last_step[esdl_id] + 1:
             raise RuntimeError(f"Single-price state not ready for step {step}")
 
-        da_res = get_vector_param_with_name(param_dict, "brp_da_x_buy")[0]
-
+        da_res = self.da_results[self.date]['x_buy']
+        print(f"----real_time_single_price_dispatch result in step: {step}: da_res {da_res}")
         e_prev = self.previous_energy[esdl_id] #get_vector_param_with_name(param_dict, "rt_single_e_prev")
         result = self.brp.get_result_RT_BRP_single_price_step(self.data_dict, 
                                                             da_res, 
@@ -96,7 +95,7 @@ class Brpcalculationservice(BrpcalculationserviceBase):
 
         self.previous_energy[esdl_id].append(float(result["e_prev"]))
         self.single_last_step[esdl_id] = step
-        print(f"----single results for step {step}: {result}")
+        
         return {"rt_single_surplus": float(result["delta_surplus_rt"][0]),
                 "rt_single_shortage": float(result["delta_shortage_rt"][0]),
                 "rt_single_energy": float(result["e_ev"][0]),
@@ -113,8 +112,10 @@ class Brpcalculationservice(BrpcalculationserviceBase):
         if dso_step != step:
             raise RuntimeError(f"DSO validation not ready for step {step}, dso_step={dso_step}")
         
-        da_res = get_vector_param_with_name(param_dict, "brp_da_x_buy")[0] # from DA dispatch calculation
+        da_res = self.da_results[self.date]['x_buy'] #get_vector_param_with_name(param_dict, "brp_da_x_buy")[0] # from DA dispatch calculation
         congestion_flag = get_single_param_with_name(param_dict, "congestion_flag") # from DSO validation calculation
+
+        print(f"----STEP: {step}, DSO step {dso_step}: congestion_flag {congestion_flag}")
         e_prev = self.previous_energy_dual[esdl_id] #get_vector_param_with_name(param_dict, "rt_dual_e_prev")
         if congestion_flag:
             result = self.brp.get_result_RT_BRP_dual_price_step(self.data_dict, 

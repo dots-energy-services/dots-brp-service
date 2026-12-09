@@ -16,10 +16,6 @@ Optimize BRP day-ahead trading schedule for the scenario day
 ### near real time dispatch 
 
 Optimize near-real-time dispatch using near-RT price scenarios
-#### Input parameters
-|Name            |esdl_type            |data_type            |unit            |description            |
-|----------------|---------------------|---------------------|----------------|-----------------------|
-|brp_da_x_buy|ElectricityDemand|VECTOR|kWh|Current interval from the BRP day-ahead schedule|
 #### Output values
 |Name             |data_type             |unit             |description             |
 |-----------------|----------------------|-----------------|------------------------|
@@ -30,10 +26,6 @@ Optimize near-real-time dispatch using near-RT price scenarios
 ### real time single price dispatch 
 
 Run actual-price RT dispatch using the single-price strategy
-#### Input parameters
-|Name            |esdl_type            |data_type            |unit            |description            |
-|----------------|---------------------|---------------------|----------------|-----------------------|
-|brp_da_x_buy|ElectricityDemand|VECTOR|kWh|Current interval from the BRP day-ahead schedule|
 #### Output values
 |Name             |data_type             |unit             |description             |
 |-----------------|----------------------|-----------------|------------------------|
@@ -47,7 +39,6 @@ Run dual-price RT dispatch when congestion is flagged; otherwise advance the dua
 #### Input parameters
 |Name            |esdl_type            |data_type            |unit            |description            |
 |----------------|---------------------|---------------------|----------------|-----------------------|
-|brp_da_x_buy|ElectricityDemand|VECTOR|kWh|Current interval from the BRP day-ahead schedule|
 |congestion_flag|ElectricityNetwork|BOOLEAN||Flag indicating congestion in the system|
 |dso_step|ElectricityNetwork|DOUBLE||Current step in DSO services|
 #### Output values

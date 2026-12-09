@@ -23,15 +23,7 @@
       "description": "Optimize near-real-time dispatch using near-RT price scenarios",
       "time_period_in_seconds": 900,
       "offset_in_seconds": 1,
-      "inputs": [
-        {
-          "name": "brp_da_x_buy",
-          "esdl_type": "ElectricityDemand",
-          "data_type": "VECTOR",
-          "description": "Current interval from the BRP day-ahead schedule",
-          "unit": "kWh"
-        }
-      ],
+      "inputs": [],
       "outputs": [
         {
           "name": "near_rt_surplus",
@@ -64,15 +56,7 @@
       "description": "Run actual-price RT dispatch using the single-price strategy",
       "time_period_in_seconds": 900,
       "offset_in_seconds": 2,
-      "inputs": [
-        {
-          "name": "brp_da_x_buy",
-          "esdl_type": "ElectricityDemand",
-          "data_type": "VECTOR",
-          "description": "Current interval from the BRP day-ahead schedule",
-          "unit": "kWh"
-        }
-      ],
+      "inputs": [],
       "outputs": [
         {
           "name": "rt_single_surplus",
@@ -106,13 +90,6 @@
       "time_period_in_seconds": 900,
       "offset_in_seconds": 3,
       "inputs": [
-        {
-          "name": "brp_da_x_buy",
-          "esdl_type": "ElectricityDemand",
-          "data_type": "VECTOR",
-          "description": "Current interval from the BRP day-ahead schedule",
-          "unit": "kWh"
-        },
         {
           "name": "congestion_flag",
           "esdl_type": "ElectricityNetwork",

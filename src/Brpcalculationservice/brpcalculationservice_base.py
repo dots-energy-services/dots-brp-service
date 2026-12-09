@@ -43,10 +43,6 @@ class BrpcalculationserviceBase(HelicsSimulationExecutor):
         self.near_real_time_dispatch_period_seconds = 900
         near_real_time_dispatch_inputs = [
         
-            SubscriptionDescription(esdl_type="ElectricityDemand", 
-                                    input_name="brp_da_x_buy", 
-                                    input_unit="kWh", 
-                                    input_type=h.HelicsDataType.VECTOR),
         ]
         near_real_time_dispatch_outputs = [
         
@@ -87,10 +83,6 @@ class BrpcalculationserviceBase(HelicsSimulationExecutor):
         self.real_time_single_price_dispatch_period_seconds = 900
         real_time_single_price_dispatch_inputs = [
         
-            SubscriptionDescription(esdl_type="ElectricityDemand", 
-                                    input_name="brp_da_x_buy", 
-                                    input_unit="kWh", 
-                                    input_type=h.HelicsDataType.VECTOR),
         ]
         real_time_single_price_dispatch_outputs = [
         
@@ -131,10 +123,6 @@ class BrpcalculationserviceBase(HelicsSimulationExecutor):
         self.real_time_new_price_dispatch_period_seconds = 900
         real_time_new_price_dispatch_inputs = [
         
-            SubscriptionDescription(esdl_type="ElectricityDemand", 
-                                    input_name="brp_da_x_buy", 
-                                    input_unit="kWh", 
-                                    input_type=h.HelicsDataType.VECTOR),
             SubscriptionDescription(esdl_type="ElectricityNetwork", 
                                     input_name="congestion_flag", 
                                     input_unit="", 
