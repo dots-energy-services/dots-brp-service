@@ -22,7 +22,7 @@
       "name": "near real time dispatch",
       "description": "Optimize near-real-time dispatch using near-RT price scenarios",
       "time_period_in_seconds": 900,
-      "offset_in_seconds": 1,
+      "offset_in_seconds": 0,
       "inputs": [],
       "outputs": [
         {
@@ -55,7 +55,7 @@
       "name": "real time single price dispatch",
       "description": "Run actual-price RT dispatch using the single-price strategy",
       "time_period_in_seconds": 900,
-      "offset_in_seconds": 2,
+      "offset_in_seconds": 0,
       "inputs": [],
       "outputs": [
         {
@@ -88,7 +88,7 @@
       "name": "real time new price dispatch",
       "description": "Run dual-price RT dispatch when congestion is flagged; otherwise advance the dual strategy state with single-price dispatch",
       "time_period_in_seconds": 900,
-      "offset_in_seconds": 3,
+      "offset_in_seconds": 0,
       "inputs": [
         {
           "name": "congestion_flag",
