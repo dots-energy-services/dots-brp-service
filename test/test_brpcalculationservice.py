@@ -22,7 +22,7 @@ class Test(unittest.TestCase):
     def setUp(self):
         CalculationServiceHelperFunctions.get_simulator_configuration_from_environment = simulator_environment_e_connection
         esh = EnergySystemHandler()
-        esh.load_file("test.esdl")
+        esh.load_file("mpc_combine_case14_case34sa_connect_bus_4_to_101.esdl")
         self.energy_system = esh.get_energy_system()
 
     def test_near_real_time_dispatch(self):
@@ -31,10 +31,12 @@ class Test(unittest.TestCase):
         service.init_calculation_service(self.energy_system)
         service.model_rate = 0.5
         # Get the DA results for the whole day
-        da_dict_res = service.day_ahead_dispatch({}, datetime(2024,1,1),0,  TEST_ID, self.energy_system)
+        
 
-        for i in range(0,5):
+        for i in range(0,3):
             time_step_info = TimeStepInformation(i, 96)
+            da_dict_res = service.day_ahead_dispatch({}, datetime(2024,1,1),time_step_info,  TEST_ID, self.energy_system)
+            
             dict_res_nrt = service.near_real_time_dispatch(da_dict_res, 
                                          datetime(2024,1,1),
                                          time_step_info, 

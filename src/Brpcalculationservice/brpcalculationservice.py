@@ -53,7 +53,8 @@ class Brpcalculationservice(BrpcalculationserviceBase):
         print(f"----Initialized previous_energy_dual for {esdl_id}: {self.previous_energy_dual[esdl_id]}")
 
     def day_ahead_dispatch(self, param_dict: dict, simulation_time: datetime, time_step_number: TimeStepInformation, esdl_id: EsdlId, energy_system: EnergySystem):
-        print(f"----DA results for step {time_step_number}: {self.da_results[self.date]['x_buy'][time_step_number]}")
+        step = int(time_step_number.current_time_step_number)
+        print(f"----DA results for step {time_step_number}: {self.da_results[self.date]['x_buy'][step]}")
         return {'brp_da_x_buy': self.da_results[self.date]['x_buy']}
     
     def near_real_time_dispatch(self, param_dict : dict, simulation_time : datetime, time_step_number : TimeStepInformation, esdl_id : EsdlId, energy_system : EnergySystem):
