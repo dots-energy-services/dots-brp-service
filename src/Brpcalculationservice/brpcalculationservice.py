@@ -108,7 +108,7 @@ class Brpcalculationservice(BrpcalculationserviceBase):
 
     def real_time_new_price_dispatch(self, param_dict : dict, simulation_time : datetime, time_step_number : TimeStepInformation, esdl_id : EsdlId, energy_system : EnergySystem):
         step = int(time_step_number.current_time_step_number)
-        if step != len(self.previous_energy_dual[esdl_id]) - 1:
+        if not step <= len(self.previous_energy_dual[esdl_id]) - 1:
             raise RuntimeError(
                 f"Dual-policy state not ready for step {step}")
         dso_step = get_vector_param_with_name(param_dict, "dso_step")
