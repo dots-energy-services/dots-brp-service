@@ -69,7 +69,7 @@ class BrpcalculationserviceBase(HelicsSimulationExecutor):
         ]
         near_real_time_dispatch_information = HelicsCalculationInformation(
             time_period_in_seconds=900,
-            offset=1, 
+            offset=0, 
             uninterruptible=False, 
             wait_for_current_time_update=False, 
             terminate_on_error=True, 
@@ -109,7 +109,7 @@ class BrpcalculationserviceBase(HelicsSimulationExecutor):
         ]
         real_time_single_price_dispatch_information = HelicsCalculationInformation(
             time_period_in_seconds=900,
-            offset=2, 
+            offset=0, 
             uninterruptible=False, 
             wait_for_current_time_update=False, 
             terminate_on_error=True, 
@@ -130,7 +130,7 @@ class BrpcalculationserviceBase(HelicsSimulationExecutor):
             SubscriptionDescription(esdl_type="ElectricityNetwork", 
                                     input_name="dso_step", 
                                     input_unit="", 
-                                    input_type=h.HelicsDataType.DOUBLE),
+                                    input_type=h.HelicsDataType.VECTOR),
         ]
         real_time_new_price_dispatch_outputs = [
         
@@ -157,7 +157,7 @@ class BrpcalculationserviceBase(HelicsSimulationExecutor):
         ]
         real_time_new_price_dispatch_information = HelicsCalculationInformation(
             time_period_in_seconds=900,
-            offset=3, 
+            offset=0, 
             uninterruptible=False, 
             wait_for_current_time_update=False, 
             terminate_on_error=True, 

@@ -43,26 +43,28 @@ class Brpcalculationservice(BrpcalculationserviceBase):
         self.previous_energy = {}
         self.previous_energy_dual = {}
         self.single_last_step = {}
-        self.dual_last_step = {}
+        # self.self.previous_energy = {}
 
         for esdl_id in self.simulator_configuration.esdl_ids:
                     self.previous_energy[esdl_id] = [E0]
                     self.previous_energy_dual[esdl_id] = [E0]
                     self.single_last_step[esdl_id] = -1
-                    self.dual_last_step[esdl_id] = -1
+                    # self.dual_last_step[esdl_id] = -1
+        print(f"----Initialized previous_energy_dual for {esdl_id}: {self.previous_energy_dual[esdl_id]}")
 
     def day_ahead_dispatch(self, param_dict: dict, simulation_time: datetime, time_step_number: TimeStepInformation, esdl_id: EsdlId, energy_system: EnergySystem):
-        print(f"----DA results for step {time_step_number}: {self.da_results[self.date]['x_buy']}")
+        print(f"----DA results for step {time_step_number}: {self.da_results[self.date]['x_buy'][time_step_number]}")
         return {'brp_da_x_buy': self.da_results[self.date]['x_buy']}
     
     def near_real_time_dispatch(self, param_dict : dict, simulation_time : datetime, time_step_number : TimeStepInformation, esdl_id : EsdlId, energy_system : EnergySystem):
-        step = int(time_step_number.current_time_step_number) 
-        # if self.dual_last_step[esdl_id] < step - 1:
-        #     raise RuntimeError(f"Single-price state not ready for step {step}", self.dual_last_step[esdl_id])
-        
+        step = int(time_step_number.current_time_step_number)
+        history = self.previous_energy_dual[esdl_id]
+        print(f"----Near-RT dispatch for step {step}, time_step_number: {time_step_number}, len(history): {len(history)}")
+        if not step <= len(history)-1:
+            raise RuntimeError(f"Missing prior RT energy for {esdl_id} at interval {step}")
+
         da_res = self.da_results[self.date]['x_buy'] 
-        print(f"----Near-RT results for step {step}: da_res {da_res}")
-        e_prev = self.previous_energy_dual[esdl_id]
+        e_prev = history
         result = self.brp.get_result_near_RT_without_risk_BRP_single_price_step(self.data_dict, 
                                                           da_res, 
                                                           self.dict_scenarios_near_rt,
@@ -78,13 +80,14 @@ class Brpcalculationservice(BrpcalculationserviceBase):
 
     def real_time_single_price_dispatch(self, param_dict : dict, simulation_time : datetime, time_step_number : TimeStepInformation, esdl_id : EsdlId, energy_system : EnergySystem):
         # For original single pricing, no impact of previous energy from dual pricing on the current single pricing calculation
-        step = int(time_step_number.current_time_step_number) 
-        if step != self.single_last_step[esdl_id] + 1:
+        step = int(time_step_number.current_time_step_number)
+        if step <= self.single_last_step[esdl_id] - 1:
             raise RuntimeError(f"Single-price state not ready for step {step}")
 
         da_res = self.da_results[self.date]['x_buy']
-        print(f"----real_time_single_price_dispatch result in step: {step}: da_res {da_res}")
+        
         e_prev = self.previous_energy[esdl_id] #get_vector_param_with_name(param_dict, "rt_single_e_prev")
+        print(f"----real_time_single_price_dispatch result in step: {step}: da_res {da_res[step]}, e_prev {e_prev}")
         result = self.brp.get_result_RT_BRP_single_price_step(self.data_dict, 
                                                             da_res, 
                                                             self.dict_scenarios_near_rt,
@@ -103,21 +106,25 @@ class Brpcalculationservice(BrpcalculationserviceBase):
                 "rt_single_e_prev": float(result["e_prev"])}
 
     def real_time_new_price_dispatch(self, param_dict : dict, simulation_time : datetime, time_step_number : TimeStepInformation, esdl_id : EsdlId, energy_system : EnergySystem):
-        step = int(time_step_number.current_time_step_number) 
-        if step != self.dual_last_step[esdl_id] + 1:
+        step = int(time_step_number.current_time_step_number)
+        if step != len(self.previous_energy_dual[esdl_id]) - 1:
             raise RuntimeError(
                 f"Dual-policy state not ready for step {step}")
-        dso_step = get_single_param_with_name(param_dict, "dso_step")
-        
-        if dso_step != step:
-            raise RuntimeError(f"DSO validation not ready for step {step}, dso_step={dso_step}")
+        dso_step = get_vector_param_with_name(param_dict, "dso_step")
+
+        congestion_flag = get_single_param_with_name(param_dict, "congestion_flag") # from DSO validation calculation
+        if len(congestion_flag) != step + 1:
+            raise RuntimeError(f"DSO validation not ready for step {step}, dso_step={dso_step[step]}")
         
         da_res = self.da_results[self.date]['x_buy'] #get_vector_param_with_name(param_dict, "brp_da_x_buy")[0] # from DA dispatch calculation
-        congestion_flag = get_single_param_with_name(param_dict, "congestion_flag") # from DSO validation calculation
+        
 
-        print(f"----STEP: {step}, DSO step {dso_step}: congestion_flag {congestion_flag}")
+        print(f"----STEP: {step}, DSO step {dso_step}: congestion_flag {congestion_flag[step]}")
+        history = self.previous_energy_dual[esdl_id]
+        if step != len(history) -1:
+            raise RuntimeError(f"Expected DOTs step {len(history)} for {esdl_id}, received {step+1}")
         e_prev = self.previous_energy_dual[esdl_id] #get_vector_param_with_name(param_dict, "rt_dual_e_prev")
-        if congestion_flag:
+        if congestion_flag[-1]:
             result = self.brp.get_result_RT_BRP_dual_price_step(self.data_dict, 
                                                                 da_res, 
                                                                 self.dict_scenarios_near_rt,
@@ -137,7 +144,6 @@ class Brpcalculationservice(BrpcalculationserviceBase):
             pricing = 'single'
 
         self.previous_energy_dual[esdl_id].append(float(result["e_prev"])) # [esdl_id]
-        self.dual_last_step[esdl_id] = step
 
         LOGGER.info("BRP RT step=%s, DSO_step=%s, pricing=%s, ""E_previous=%.6f, E_next=%.6f", step, dso_step, pricing, e_prev[-1], result["e_prev"])
         print(f"----dual results for step {step}: {result}")

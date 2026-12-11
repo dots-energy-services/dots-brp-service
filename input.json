@@ -100,7 +100,7 @@
         {
           "name": "dso_step",
           "esdl_type": "ElectricityNetwork",
-          "data_type": "DOUBLE",
+          "data_type": "VECTOR",
           "description": "Current step in DSO services",
           "unit": ""
         }

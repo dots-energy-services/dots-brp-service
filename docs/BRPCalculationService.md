@@ -40,7 +40,7 @@ Run dual-price RT dispatch when congestion is flagged; otherwise advance the dua
 |Name            |esdl_type            |data_type            |unit            |description            |
 |----------------|---------------------|---------------------|----------------|-----------------------|
 |congestion_flag|ElectricityNetwork|BOOLEAN||Flag indicating congestion in the system|
-|dso_step|ElectricityNetwork|DOUBLE||Current step in DSO services|
+|dso_step|ElectricityNetwork|VECTOR||Current step in DSO services|
 #### Output values
 |Name             |data_type             |unit             |description             |
 |-----------------|----------------------|-----------------|------------------------|
