@@ -46,10 +46,10 @@ class Brpcalculationservice(BrpcalculationserviceBase):
         # self.self.previous_energy = {}
 
         for esdl_id in self.simulator_configuration.esdl_ids:
-                    self.previous_energy[esdl_id] = [E0]
-                    self.previous_energy_dual[esdl_id] = [E0]
-                    self.single_last_step[esdl_id] = -1
-                    # self.dual_last_step[esdl_id] = -1
+            self.previous_energy[esdl_id] = [E0]
+            self.previous_energy_dual[esdl_id] = [E0]
+            self.single_last_step[esdl_id] = -1
+            # self.dual_last_step[esdl_id] = -1
         print(f"----Initialized previous_energy_dual for {esdl_id}: {self.previous_energy_dual[esdl_id]}")
 
     def day_ahead_dispatch(self, param_dict: dict, simulation_time: datetime, time_step_number: TimeStepInformation, esdl_id: EsdlId, energy_system: EnergySystem):
@@ -61,8 +61,8 @@ class Brpcalculationservice(BrpcalculationserviceBase):
         step = int(time_step_number.current_time_step_number)
         history = self.previous_energy_dual[esdl_id]
         print(f"----Near-RT dispatch for step {step}, time_step_number: {time_step_number}, len(history): {len(history)}")
-        if not step <= len(history)-1:
-            raise RuntimeError(f"Missing prior RT energy for {esdl_id} at interval {step}")
+        # if not step <= len(history)-1:
+        #     raise RuntimeError(f"Missing prior RT energy for {esdl_id} at interval {step}")
 
         da_res = self.da_results[self.date]['x_buy'] 
         e_prev = history
