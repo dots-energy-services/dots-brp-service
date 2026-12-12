@@ -1,6 +1,6 @@
 {
   "name": "BRPCalculationService",
-  "esdl_type": "ElectricityDemand",
+  "esdl_type": "Area",
   "description": "BRP day-ahead, near-real-time, and real-time balancing calculations",
   "calculations": [
     {
@@ -92,14 +92,14 @@
       "inputs": [
         {
           "name": "congestion_flag",
-          "esdl_type": "ElectricityNetwork",
+          "esdl_type": "Instance",
           "data_type": "BOOLEAN",
           "description": "Flag indicating congestion in the system",
           "unit": ""
         },
         {
           "name": "dso_step",
-          "esdl_type": "ElectricityNetwork",
+          "esdl_type": "Instance",
           "data_type": "VECTOR",
           "description": "Current step in DSO services",
           "unit": ""
