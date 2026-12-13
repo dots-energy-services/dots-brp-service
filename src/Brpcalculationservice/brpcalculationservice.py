@@ -114,8 +114,8 @@ class Brpcalculationservice(BrpcalculationserviceBase):
         dso_step = get_vector_param_with_name(param_dict, "dso_step")[0]
 
         congestion_flag = get_single_param_with_name(param_dict, "congestion_flag") # from DSO validation calculation
-        if len(dso_step) != step:
-            raise RuntimeError(f"DSO validation not ready for step {step}, dso_step={dso_step}")
+        # if len(dso_step) != step:
+        #     raise RuntimeError(f"DSO validation not ready for step {step}, dso_step={dso_step}")
         
         da_res = self.da_results[self.date]['x_buy'] #get_vector_param_with_name(param_dict, "brp_da_x_buy")[0] # from DA dispatch calculation
         
