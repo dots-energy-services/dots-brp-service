@@ -57,7 +57,7 @@ class Test(unittest.TestCase):
             if i==0:
                 dso_step = [0]
             else:
-                dso_step = np.arange(0, i).tolist()
+                dso_step = np.arange(0, i+1).tolist()
 
             print('--- dso_step in test_real_time_dual_dispatch: ', i, dso_step)
             dict_res_new = {'brp_da_x_buy':da_dict_res['brp_da_x_buy'],

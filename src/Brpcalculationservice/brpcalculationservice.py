@@ -108,24 +108,24 @@ class Brpcalculationservice(BrpcalculationserviceBase):
 
     def real_time_new_price_dispatch(self, param_dict : dict, simulation_time : datetime, time_step_number : TimeStepInformation, esdl_id : EsdlId, energy_system : EnergySystem):
         step = int(time_step_number.current_time_step_number)
-        if not step <= len(self.previous_energy_dual[esdl_id]) - 1:
-            raise RuntimeError(
-                f"Dual-policy state not ready for step {step}")
-        dso_step = get_vector_param_with_name(param_dict, "dso_step")
+        # if not step <= len(self.previous_energy_dual[esdl_id]) - 1:
+        #     raise RuntimeError(
+        #         f"Dual-policy state not ready for step {step}")
+        dso_step = get_vector_param_with_name(param_dict, "dso_step")[0]
 
         congestion_flag = get_single_param_with_name(param_dict, "congestion_flag") # from DSO validation calculation
-        if len(congestion_flag) != step + 1:
-            raise RuntimeError(f"DSO validation not ready for step {step}, dso_step={dso_step[step]}")
+        if len(dso_step) != step + 1:
+            raise RuntimeError(f"DSO validation not ready for step {step}, dso_step={dso_step}")
         
         da_res = self.da_results[self.date]['x_buy'] #get_vector_param_with_name(param_dict, "brp_da_x_buy")[0] # from DA dispatch calculation
         
 
-        print(f"----STEP: {step}, DSO step {dso_step}: congestion_flag {congestion_flag[step]}")
+        print(f"----STEP: {step}, DSO step {dso_step}: congestion_flag {congestion_flag}, len len(self.previous_energy_dual[esdl_id]): {len(self.previous_energy_dual[esdl_id])}")
         history = self.previous_energy_dual[esdl_id]
         if step != len(history) -1:
             raise RuntimeError(f"Expected DOTs step {len(history)} for {esdl_id}, received {step+1}")
         e_prev = self.previous_energy_dual[esdl_id] #get_vector_param_with_name(param_dict, "rt_dual_e_prev")
-        if congestion_flag[-1]:
+        if congestion_flag == True:
             result = self.brp.get_result_RT_BRP_dual_price_step(self.data_dict, 
                                                                 da_res, 
                                                                 self.dict_scenarios_near_rt,
