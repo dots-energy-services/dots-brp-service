@@ -55,15 +55,15 @@ class Test(unittest.TestCase):
 
             # Dual RT dispatch
             if i==0:
-                dso_step = [0]
+                dso_step = [1]
             else:
-                dso_step = np.arange(0, i+1).tolist()
+                dso_step = np.arange(1, i+2).tolist()
 
             print('--- dso_step in test_real_time_dual_dispatch: ', i, dso_step)
             dict_res_new = {'brp_da_x_buy':da_dict_res['brp_da_x_buy'],
                                     'congestion_flag': [False]*(i+1),
                                     'dso_step':dso_step}
-            time_step_info = TimeStepInformation(i, 96)
+            time_step_info = TimeStepInformation(i+1, 96)
             dict_res_rt_dual = service.real_time_new_price_dispatch(dict_res_new, 
                                             datetime(2024,1,1),
                                             time_step_info, 

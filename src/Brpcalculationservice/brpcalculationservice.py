@@ -114,7 +114,7 @@ class Brpcalculationservice(BrpcalculationserviceBase):
         dso_step = get_vector_param_with_name(param_dict, "dso_step")[0]
 
         congestion_flag = get_single_param_with_name(param_dict, "congestion_flag") # from DSO validation calculation
-        if len(dso_step) != step + 1:
+        if len(dso_step) != step:
             raise RuntimeError(f"DSO validation not ready for step {step}, dso_step={dso_step}")
         
         da_res = self.da_results[self.date]['x_buy'] #get_vector_param_with_name(param_dict, "brp_da_x_buy")[0] # from DA dispatch calculation
@@ -122,7 +122,7 @@ class Brpcalculationservice(BrpcalculationserviceBase):
 
         print(f"----STEP: {step}, DSO step {dso_step}: congestion_flag {congestion_flag}, len len(self.previous_energy_dual[esdl_id]): {len(self.previous_energy_dual[esdl_id])}")
         history = self.previous_energy_dual[esdl_id]
-        if step != len(history) -1:
+        if step != len(history):
             raise RuntimeError(f"Expected DOTs step {len(history)} for {esdl_id}, received {step+1}")
         e_prev = self.previous_energy_dual[esdl_id] #get_vector_param_with_name(param_dict, "rt_dual_e_prev")
         if congestion_flag == True:
