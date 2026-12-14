@@ -55,15 +55,13 @@ class Brpcalculationservice(BrpcalculationserviceBase):
     def day_ahead_dispatch(self, param_dict: dict, simulation_time: datetime, time_step_number: TimeStepInformation, esdl_id: EsdlId, energy_system: EnergySystem):
         step = int(time_step_number.current_time_step_number)
         print(f"----DA results for step {time_step_number}: {self.da_results[self.date]['x_buy'][step]}")
+        self.influx_connector.set_time_step_data_point(esdl_id, "brp_da_x_buy", simulation_time, self.da_results[self.date]['x_buy'][step])
         return {'brp_da_x_buy': self.da_results[self.date]['x_buy']}
     
     def near_real_time_dispatch(self, param_dict : dict, simulation_time : datetime, time_step_number : TimeStepInformation, esdl_id : EsdlId, energy_system : EnergySystem):
         step = int(time_step_number.current_time_step_number)
         history = self.previous_energy_dual[esdl_id]
         print(f"----Near-RT dispatch for step {step}, time_step_number: {time_step_number}, len(history): {len(history)}")
-        # if not step <= len(history)-1:
-        #     raise RuntimeError(f"Missing prior RT energy for {esdl_id} at interval {step}")
-
         da_res = self.da_results[self.date]['x_buy'] 
         e_prev = history
         result = self.brp.get_result_near_RT_without_risk_BRP_single_price_step(self.data_dict, 
@@ -73,6 +71,11 @@ class Brpcalculationservice(BrpcalculationserviceBase):
                                                           self.date, 
                                                           e_prev, # This list contains the value under single price (if not congestion) and under dual price (if congestion)
                                                           self.model_rate)
+
+        self.influx_connector.set_time_step_data_point(esdl_id, "near_rt_surplus", simulation_time, result["delta_surplus_rt"][0])
+        self.influx_connector.set_time_step_data_point(esdl_id, "near_rt_shortage", simulation_time, result["delta_shortage_rt"][0])
+        self.influx_connector.set_time_step_data_point(esdl_id, "near_rt_energy", simulation_time, result["e_ev"][0])
+        self.influx_connector.set_time_step_data_point(esdl_id, "buy_nrt_brp", simulation_time, result["buy_rt"][0])
 
         return {"near_rt_surplus": float(result["delta_surplus_rt"][0]),
                 "near_rt_shortage": float(result["delta_shortage_rt"][0]),
@@ -99,6 +102,11 @@ class Brpcalculationservice(BrpcalculationserviceBase):
 
         self.previous_energy[esdl_id].append(float(result["e_prev"]))
         self.single_last_step[esdl_id] = step
+
+        self.influx_connector.set_time_step_data_point(esdl_id, "rt_single_surplus", simulation_time, result["delta_surplus_rt"][0])
+        self.influx_connector.set_time_step_data_point(esdl_id, "rt_single_shortage", simulation_time, result["delta_shortage_rt"][0])
+        self.influx_connector.set_time_step_data_point(esdl_id, "rt_single_energy", simulation_time, result["e_ev"][0])
+        self.influx_connector.set_time_step_data_point(esdl_id, "rt_single_buy", simulation_time, result["buy_rt"][0])
         
         return {"rt_single_surplus": float(result["delta_surplus_rt"][0]),
                 "rt_single_shortage": float(result["delta_shortage_rt"][0]),
@@ -108,17 +116,9 @@ class Brpcalculationservice(BrpcalculationserviceBase):
 
     def real_time_new_price_dispatch(self, param_dict : dict, simulation_time : datetime, time_step_number : TimeStepInformation, esdl_id : EsdlId, energy_system : EnergySystem):
         step = int(time_step_number.current_time_step_number)
-        # if not step <= len(self.previous_energy_dual[esdl_id]) - 1:
-        #     raise RuntimeError(
-        #         f"Dual-policy state not ready for step {step}")
         dso_step = get_vector_param_with_name(param_dict, "dso_step")[0]
-
-        congestion_flag = get_single_param_with_name(param_dict, "congestion_flag") # from DSO validation calculation
-        # if len(dso_step) != step:
-        #     raise RuntimeError(f"DSO validation not ready for step {step}, dso_step={dso_step}")
-        
+        congestion_flag = get_single_param_with_name(param_dict, "congestion_flag") 
         da_res = self.da_results[self.date]['x_buy'] #get_vector_param_with_name(param_dict, "brp_da_x_buy")[0] # from DA dispatch calculation
-        
 
         print(f"----STEP: {step}, DSO step {dso_step}: congestion_flag {congestion_flag}, len len(self.previous_energy_dual[esdl_id]): {len(self.previous_energy_dual[esdl_id])}")
         history = self.previous_energy_dual[esdl_id]
@@ -148,6 +148,12 @@ class Brpcalculationservice(BrpcalculationserviceBase):
 
         LOGGER.info("BRP RT step=%s, DSO_step=%s, pricing=%s, ""E_previous=%.6f, E_next=%.6f", step, dso_step, pricing, e_prev[-1], result["e_prev"])
         print(f"----dual results for step {step}: {result}")
+        
+        self.influx_connector.set_time_step_data_point(esdl_id, "rt_dual_surplus", simulation_time, result["delta_surplus_rt"][0])
+        self.influx_connector.set_time_step_data_point(esdl_id, "rt_dual_shortage", simulation_time, result["delta_shortage_rt"][0])
+        self.influx_connector.set_time_step_data_point(esdl_id, "rt_dual_energy", simulation_time, result["e_ev"][0])
+        self.influx_connector.set_time_step_data_point(esdl_id, "rt_dual_buy", simulation_time, result["buy_rt"][0])
+        
         return {"rt_dual_surplus": float(result["delta_surplus_rt"][0]),
                 "rt_dual_shortage": float(result["delta_shortage_rt"][0]),
                 "rt_dual_energy": float(result["e_ev"][0]),
