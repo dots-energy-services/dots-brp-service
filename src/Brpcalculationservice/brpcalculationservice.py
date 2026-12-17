@@ -43,6 +43,7 @@ class Brpcalculationservice(BrpcalculationserviceBase):
         self.previous_energy = {}
         self.previous_energy_dual = {}
         self.single_last_step = {}
+        self.nEV_group = 2
         # self.self.previous_energy = {}
 
         for esdl_id in self.simulator_configuration.esdl_ids:
@@ -55,8 +56,8 @@ class Brpcalculationservice(BrpcalculationserviceBase):
     def day_ahead_dispatch(self, param_dict: dict, simulation_time: datetime, time_step_number: TimeStepInformation, esdl_id: EsdlId, energy_system: EnergySystem):
         step = int(time_step_number.current_time_step_number)
         print(f"----DA results for step {time_step_number}: {self.da_results[self.date]['x_buy'][step]}")
-        self.influx_connector.set_time_step_data_point(esdl_id, "brp_da_x_buy", simulation_time, self.da_results[self.date]['x_buy'][step])
-        return {'brp_da_x_buy': self.da_results[self.date]['x_buy']}
+        self.influx_connector.set_time_step_data_point(esdl_id, "brp_da_x_buy", simulation_time, self.da_results[self.date]['x_buy'][step]*self.nEV_group)
+        return {'brp_da_x_buy': self.da_results[self.date]['x_buy']*self.nEV_group}
     
     def near_real_time_dispatch(self, param_dict : dict, simulation_time : datetime, time_step_number : TimeStepInformation, esdl_id : EsdlId, energy_system : EnergySystem):
         step = int(time_step_number.current_time_step_number)
@@ -72,15 +73,15 @@ class Brpcalculationservice(BrpcalculationserviceBase):
                                                           e_prev, # This list contains the value under single price (if not congestion) and under dual price (if congestion)
                                                           self.model_rate)
 
-        self.influx_connector.set_time_step_data_point(esdl_id, "near_rt_surplus", simulation_time, result["delta_surplus_rt"][0])
-        self.influx_connector.set_time_step_data_point(esdl_id, "near_rt_shortage", simulation_time, result["delta_shortage_rt"][0])
-        self.influx_connector.set_time_step_data_point(esdl_id, "near_rt_energy", simulation_time, result["e_ev"][0])
-        self.influx_connector.set_time_step_data_point(esdl_id, "buy_nrt_brp", simulation_time, result["buy_rt"][0])
+        self.influx_connector.set_time_step_data_point(esdl_id, "near_rt_surplus", simulation_time, result["delta_surplus_rt"][0]*self.nEV_group)
+        self.influx_connector.set_time_step_data_point(esdl_id, "near_rt_shortage", simulation_time, result["delta_shortage_rt"][0]*self.nEV_group)
+        self.influx_connector.set_time_step_data_point(esdl_id, "near_rt_energy", simulation_time, result["e_ev"][0]*self.nEV_group)
+        self.influx_connector.set_time_step_data_point(esdl_id, "buy_nrt_brp", simulation_time, result["buy_rt"][0]*self.nEV_group)
 
-        return {"near_rt_surplus": float(result["delta_surplus_rt"][0]),
-                "near_rt_shortage": float(result["delta_shortage_rt"][0]),
-                "near_rt_energy": float(result["e_ev"][0]),
-                "buy_nrt_brp": float(result["buy_rt"][0])}
+        return {"near_rt_surplus": float(result["delta_surplus_rt"][0])*self.nEV_group,
+                "near_rt_shortage": float(result["delta_shortage_rt"][0])*self.nEV_group,
+                "near_rt_energy": float(result["e_ev"][0])*self.nEV_group,
+                "buy_nrt_brp": float(result["buy_rt"][0])*self.nEV_group}
 
     def real_time_single_price_dispatch(self, param_dict : dict, simulation_time : datetime, time_step_number : TimeStepInformation, esdl_id : EsdlId, energy_system : EnergySystem):
         # For original single pricing, no impact of previous energy from dual pricing on the current single pricing calculation
@@ -103,15 +104,15 @@ class Brpcalculationservice(BrpcalculationserviceBase):
         self.previous_energy[esdl_id].append(float(result["e_prev"]))
         self.single_last_step[esdl_id] = step
 
-        self.influx_connector.set_time_step_data_point(esdl_id, "rt_single_surplus", simulation_time, result["delta_surplus_rt"][0])
-        self.influx_connector.set_time_step_data_point(esdl_id, "rt_single_shortage", simulation_time, result["delta_shortage_rt"][0])
-        self.influx_connector.set_time_step_data_point(esdl_id, "rt_single_energy", simulation_time, result["e_ev"][0])
-        self.influx_connector.set_time_step_data_point(esdl_id, "rt_single_buy", simulation_time, result["buy_rt"][0])
+        self.influx_connector.set_time_step_data_point(esdl_id, "rt_single_surplus", simulation_time, result["delta_surplus_rt"][0]*self.nEV_group)
+        self.influx_connector.set_time_step_data_point(esdl_id, "rt_single_shortage", simulation_time, result["delta_shortage_rt"][0]*self.nEV_group)
+        self.influx_connector.set_time_step_data_point(esdl_id, "rt_single_energy", simulation_time, result["e_ev"][0]*self.nEV_group)
+        self.influx_connector.set_time_step_data_point(esdl_id, "rt_single_buy", simulation_time, result["buy_rt"][0]*self.nEV_group)
         
-        return {"rt_single_surplus": float(result["delta_surplus_rt"][0]),
-                "rt_single_shortage": float(result["delta_shortage_rt"][0]),
-                "rt_single_energy": float(result["e_ev"][0]),
-                "rt_single_buy": float(result["buy_rt"][0]),
+        return {"rt_single_surplus": float(result["delta_surplus_rt"][0])*self.nEV_group,
+                "rt_single_shortage": float(result["delta_shortage_rt"][0])*self.nEV_group,
+                "rt_single_energy": float(result["e_ev"][0])*self.nEV_group,
+                "rt_single_buy": float(result["buy_rt"][0])*self.nEV_group,
                 "rt_single_e_prev": float(result["e_prev"])}
 
     def real_time_new_price_dispatch(self, param_dict : dict, simulation_time : datetime, time_step_number : TimeStepInformation, esdl_id : EsdlId, energy_system : EnergySystem):
@@ -149,15 +150,15 @@ class Brpcalculationservice(BrpcalculationserviceBase):
         LOGGER.info("BRP RT step=%s, DSO_step=%s, pricing=%s, ""E_previous=%.6f, E_next=%.6f", step, dso_step, pricing, e_prev[-1], result["e_prev"])
         print(f"----dual results for step {step}: {result}")
         
-        self.influx_connector.set_time_step_data_point(esdl_id, "rt_dual_surplus", simulation_time, result["delta_surplus_rt"][0])
-        self.influx_connector.set_time_step_data_point(esdl_id, "rt_dual_shortage", simulation_time, result["delta_shortage_rt"][0])
-        self.influx_connector.set_time_step_data_point(esdl_id, "rt_dual_energy", simulation_time, result["e_ev"][0])
-        self.influx_connector.set_time_step_data_point(esdl_id, "rt_dual_buy", simulation_time, result["buy_rt"][0])
+        self.influx_connector.set_time_step_data_point(esdl_id, "rt_dual_surplus", simulation_time, result["delta_surplus_rt"][0]*self.nEV_group)
+        self.influx_connector.set_time_step_data_point(esdl_id, "rt_dual_shortage", simulation_time, result["delta_shortage_rt"][0]*self.nEV_group)
+        self.influx_connector.set_time_step_data_point(esdl_id, "rt_dual_energy", simulation_time, result["e_ev"][0]*self.nEV_group)
+        self.influx_connector.set_time_step_data_point(esdl_id, "rt_dual_buy", simulation_time, result["buy_rt"][0]*self.nEV_group)
         
-        return {"rt_dual_surplus": float(result["delta_surplus_rt"][0]),
-                "rt_dual_shortage": float(result["delta_shortage_rt"][0]),
-                "rt_dual_energy": float(result["e_ev"][0]),
-                "rt_dual_buy": float(result["buy_rt"][0]),
+        return {"rt_dual_surplus": float(result["delta_surplus_rt"][0])*self.nEV_group,
+                "rt_dual_shortage": float(result["delta_shortage_rt"][0])*self.nEV_group,
+                "rt_dual_energy": float(result["e_ev"][0])*self.nEV_group,
+                "rt_dual_buy": float(result["buy_rt"][0])*self.nEV_group,
                 "rt_dual_e_prev": float(result["e_prev"])}
     
 if __name__ == "__main__":
