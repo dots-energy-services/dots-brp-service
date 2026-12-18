@@ -54,13 +54,13 @@ class Brpcalculationservice(BrpcalculationserviceBase):
         print(f"----Initialized previous_energy_dual for {esdl_id}: {self.previous_energy_dual[esdl_id]}")
 
     def day_ahead_dispatch(self, param_dict: dict, simulation_time: datetime, time_step_number: TimeStepInformation, esdl_id: EsdlId, energy_system: EnergySystem):
-        step = int(time_step_number.current_time_step_number)
+        step = int(time_step_number.current_time_step_number)-1
         print(f"----DA results for step {time_step_number}: {self.da_results[self.date]['x_buy'][step]}")
         self.influx_connector.set_time_step_data_point(esdl_id, "brp_da_x_buy", simulation_time, self.da_results[self.date]['x_buy'][step]*self.nEV_group)
         return {'brp_da_x_buy': self.da_results[self.date]['x_buy']*self.nEV_group}
     
     def near_real_time_dispatch(self, param_dict : dict, simulation_time : datetime, time_step_number : TimeStepInformation, esdl_id : EsdlId, energy_system : EnergySystem):
-        step = int(time_step_number.current_time_step_number)
+        step = int(time_step_number.current_time_step_number)-1
         history = self.previous_energy_dual[esdl_id]
         print(f"----Near-RT dispatch for step {step}, time_step_number: {time_step_number}, len(history): {len(history)}")
         da_res = self.da_results[self.date]['x_buy'] 
@@ -85,7 +85,7 @@ class Brpcalculationservice(BrpcalculationserviceBase):
 
     def real_time_single_price_dispatch(self, param_dict : dict, simulation_time : datetime, time_step_number : TimeStepInformation, esdl_id : EsdlId, energy_system : EnergySystem):
         # For original single pricing, no impact of previous energy from dual pricing on the current single pricing calculation
-        step = int(time_step_number.current_time_step_number)
+        step = int(time_step_number.current_time_step_number)-1
         if step <= self.single_last_step[esdl_id] - 1:
             raise RuntimeError(f"Single-price state not ready for step {step}")
 
@@ -116,14 +116,14 @@ class Brpcalculationservice(BrpcalculationserviceBase):
                 "rt_single_e_prev": float(result["e_prev"])}
 
     def real_time_new_price_dispatch(self, param_dict : dict, simulation_time : datetime, time_step_number : TimeStepInformation, esdl_id : EsdlId, energy_system : EnergySystem):
-        step = int(time_step_number.current_time_step_number)
+        step = int(time_step_number.current_time_step_number)-1
         dso_step = get_vector_param_with_name(param_dict, "dso_step")[0]
         congestion_flag = get_single_param_with_name(param_dict, "congestion_flag") 
         da_res = self.da_results[self.date]['x_buy'] #get_vector_param_with_name(param_dict, "brp_da_x_buy")[0] # from DA dispatch calculation
 
         print(f"----STEP: {step}, DSO step {dso_step}: congestion_flag {congestion_flag}, len len(self.previous_energy_dual[esdl_id]): {len(self.previous_energy_dual[esdl_id])}")
         history = self.previous_energy_dual[esdl_id]
-        if step != len(history):
+        if not step <= len(history):
             raise RuntimeError(f"Expected DOTs step {len(history)} for {esdl_id}, received {step+1}")
         e_prev = self.previous_energy_dual[esdl_id] #get_vector_param_with_name(param_dict, "rt_dual_e_prev")
         if congestion_flag == True:
