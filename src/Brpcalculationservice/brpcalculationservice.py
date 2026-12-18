@@ -30,9 +30,9 @@ class Brpcalculationservice(BrpcalculationserviceBase):
         self.single_last_step = {}
         self.nEV_group = 2
         # self.self.previous_energy = {}
-
-    def day_ahead_dispatch(self, param_dict: dict, simulation_time: datetime, time_step_number: TimeStepInformation, esdl_id: EsdlId, energy_system: EnergySystem):
-        self.date = simulation_time.timetuple().tm_yday
+        config = self.simulator_configuration
+        self.date = config.start_time.timetuple().tm_yday
+        print('------------start date: ', self.date, config.start_time)
         self.model_rate = 0.75 # BRP-BSP resource allocation ratios (BRP)
         self.nuy = 0.9 # charging efficiency
         out_file = Path(__file__).resolve().parent.parent / "model" / "output" / f"scenarios/scenarios_day_{self.date}.pkl"
@@ -43,19 +43,17 @@ class Brpcalculationservice(BrpcalculationserviceBase):
         self.data_dict = self.brp.get_data_dict_update_day_rate(self.date, self.model_rate)
         # Get the DA results for the whole day
         self.da_results = self.brp.get_result_DA_day(self.dict_scenarios, self.data_dict, self.date, self.nuy, self.model_rate)
-
         self.da_schedule = list(self.da_results[self.date]["x_buy"])
-
         E0 = float(self.data_dict[self.date]["EV_agg_min"][0])
-        step = int(time_step_number.current_time_step_number)-1
-        if step == 0:
-            for esdl_id in self.simulator_configuration.esdl_ids:
-                self.previous_energy[esdl_id] = [E0]
-                self.previous_energy_dual[esdl_id] = [E0]
-                self.single_last_step[esdl_id] = -1
-                # self.dual_last_step[esdl_id] = -1
-                print(f"----Initialized previous_energy_dual for {esdl_id}: {self.previous_energy_dual[esdl_id]}")
         
+        for esdl_id in self.simulator_configuration.esdl_ids:
+            self.previous_energy[esdl_id] = [E0]
+            self.previous_energy_dual[esdl_id] = [E0]
+            self.single_last_step[esdl_id] = -1
+            print(f"----Initialized previous_energy_dual for {esdl_id}: {self.previous_energy_dual[esdl_id]}")
+
+    def day_ahead_dispatch(self, param_dict: dict, simulation_time: datetime, time_step_number: TimeStepInformation, esdl_id: EsdlId, energy_system: EnergySystem):
+        step = int(time_step_number.current_time_step_number)-1
         print(f"----DA results for step {time_step_number}: {self.da_results[self.date]['x_buy'][step]}")
         self.influx_connector.set_time_step_data_point(esdl_id, "brp_da_x_buy", simulation_time, self.da_results[self.date]['x_buy'][step]*self.nEV_group)
         return {'brp_da_x_buy': self.da_results[self.date]['x_buy']*self.nEV_group}
